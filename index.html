@@ -90,6 +90,20 @@ aside{z-index:2}
 .pillar{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px;backdrop-filter:blur(6px)}.pillar span{font-size:22px}.pillar h4{margin:6px 0 6px;font-size:15px}.pillar p{margin:0;color:var(--mut);font-size:13px;line-height:1.6}
 .home .by{margin-top:26px;line-height:1.7;font-size:13px}
 .horizon{position:fixed;left:-20%;right:-20%;bottom:-66vw;height:80vw;border-radius:50%;background:radial-gradient(ellipse at 50% 0%,#1b4aa8,#08184a 55%,#050a1a 80%);box-shadow:0 -6px 70px rgba(80,170,255,.45),inset 0 14px 50px rgba(150,210,255,.28);pointer-events:none;z-index:0}
+h2.sec{margin:8px 0 14px;font-size:21px}h2.sec small{font-size:13px;color:var(--mut);font-weight:400;margin-left:8px}
+.lbs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:14px}
+.lb{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;backdrop-filter:blur(6px)}
+.lb.top{border-color:var(--cy);box-shadow:0 0 22px rgba(34,211,238,.18)}
+.lbh{display:flex;justify-content:space-between;align-items:center;font-size:17px}.rk{font:700 12px ui-monospace,Menlo,monospace;background:rgba(120,160,255,.14);border-radius:999px;padding:2px 10px;color:var(--mut)}.lb.top .rk{background:rgba(34,211,238,.2);color:var(--cy)}
+.lb .d{margin:6px 0 10px;color:var(--mut);font-size:12px;min-height:54px;line-height:1.45}
+.lb .big{font:700 34px/1 ui-monospace,Menlo,monospace;color:var(--txt)}.lb .sm{color:var(--mut);font-size:11px}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px;font-size:11px;color:var(--mut)}.mini span{display:block}.mini b{display:block;color:var(--txt);font:600 13px ui-monospace,Menlo,monospace}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.two .panel{margin-bottom:16px}
+button.g{all:unset;box-sizing:border-box;display:grid;grid-template-columns:44px 1fr 44px;gap:8px;align-items:center;width:100%;padding:4px 6px;border-radius:8px;cursor:pointer;font-size:12px;color:var(--mut)}
+button.g:hover{background:rgba(120,160,255,.08)}button.g.sel{background:rgba(34,211,238,.13);color:var(--txt)}
+.gb{position:relative;height:8px;background:rgba(120,160,255,.15);border-radius:4px}.gb i{display:block;height:100%;border-radius:4px;transition:width .08s}.gb u{position:absolute;left:66.67%;top:-3px;bottom:-3px;width:2px;background:#fff;opacity:.65}
+button.g b{font:600 12px ui-monospace,Menlo,monospace;text-align:right;color:var(--txt)}button.g b.hot{color:var(--red)}
+@media(max-width:900px){.two{grid-template-columns:1fr}}
 @media(max-width:900px){.home{min-height:0}}
 @media(max-width:900px){.app{grid-template-columns:1fr}aside{position:static;height:auto;display:flex;gap:10px;align-items:center;overflow-x:auto;padding:12px}
 .brand{margin:0}.brand small,.side-foot{display:none}nav{display:flex;gap:6px}nav a{margin:0;white-space:nowrap}.grid2{grid-template-columns:1fr}main{padding:18px 14px 40px}}
@@ -119,7 +133,7 @@ const $=s=>document.querySelector(s),fmt=(v,d=3)=>v==null||isNaN(v)?'–':(+v).t
 const mv=(r,k)=>r.metrics_raw[k],nm=r=>NM[r.name];
 const tl=i=>T.timestamps[i].replace('T',' ').slice(0,16);
 let charts=[],timer=null,S={ch:T.channels[0],cur:0,run:'ser_buf70000_seed42',met:'f05'};
-const kill=()=>{charts.forEach(c=>c.destroy());charts=[];clearInterval(timer);timer=null;if(S.io){S.io.disconnect();S.io=null}if(S.ec){S.ec._ro&&S.ec._ro.disconnect();S.ec.dispose();S.ec=null}if(S.raf)cancelAnimationFrame(S.raf);if(S.gl){S.gl.dispose();S.gl=null}if(window.ScrollTrigger)ScrollTrigger.getAll().forEach(t=>t.kill())};
+const kill=()=>{charts.forEach(c=>c.destroy());charts=[];clearInterval(timer);timer=null;if(S.io){S.io.disconnect();S.io=null}if(S.ec){S.ec._ro&&S.ec._ro.disconnect();S.ec.dispose();S.ec=null}(S.ecs||[]).forEach(c=>{c._ro&&c._ro.disconnect();c.dispose()});S.ecs=[];if(S.raf)cancelAnimationFrame(S.raf);if(S.gl){S.gl.dispose();S.gl=null}if(window.ScrollTrigger)ScrollTrigger.getAll().forEach(t=>t.kill())};
 Chart.defaults.color='#8fa3cc';Chart.defaults.borderColor='rgba(120,160,255,.12)';Chart.defaults.font.family='system-ui,sans-serif';
 function ranges(a,f){const o=[];let s=-1;a.forEach((v,i)=>{if(f(v)){if(s<0)s=i}else if(s>=0){o.push([s,i-1]);s=-1}});if(s>=0)o.push([s,a.length-1]);return o}
 Chart.register({id:'ov',
@@ -142,70 +156,99 @@ function home(){return `<div class="home"><span class="eyebrow">Final Year Desig
 function kpis(){const f=r=>mv(r,'Anomaly_EW_F_0.50'),best=Math.max(...runs.map(f)),top=runs.filter(r=>best-f(r)<.001).map(nm).join(' / ');
  const st=runs.find(r=>r.name.startsWith('static')),se=runs.find(r=>r.name.startsWith('ser')),mae=(1-mv(se,'mean_95percentile_error')/mv(st,'mean_95percentile_error'))*100;
  const G=T.ground_truth_intervals,Dt=T.detected_intervals,hit=G.filter(g=>Dt.some(d=>d.start<=g.end&&d.end>=g.start)).length;
- return `<div class="kpis"><div class="kpi"><span>Best event-wise F0.5 (anomalies)</span><b data-n="${best}" data-d="3">${fmt(best)}</b><em>${top}</em></div>
+ return `<h3>Summary · full test period (2007–2014)</h3><div class="kpis"><div class="kpi"><span>Best event-wise F0.5 (anomalies)</span><b data-n="${best}" data-d="3">${fmt(best)}</b><em>${top}</em></div>
  <div class="kpi"><span>F0.5 gain, SER vs static</span><b data-p="+" data-n="${f(se)-f(st)}" data-d="3">+${fmt(f(se)-f(st))}</b><em>${fmt(f(st))} → ${fmt(f(se))}</em></div>
  <div class="kpi"><span>Forecast error, SER vs static</span><b data-p="−" data-s="%" data-n="${mae}" data-d="1">−${fmt(mae,1)}%</b><em>mean 95th-percentile error</em></div>
  <div class="kpi"><span>Methods compared</span><b data-n="${runs.length}" data-d="0">${runs.length}</b><em>${runs.map(nm).join(', ')}</em></div></div>
- <div class="panel"><h3>Example window (SER run)</h3><div class="row"><span>Period</span><span class="mono">${M0.window_start.replace('T',' ')} → ${M0.window_end.replace('T',' ')}</span></div><div class="row"><span>Labelled intervals in window</span><span class="mono">${G.length}</span></div><div class="row"><span>Detected intervals in window</span><span class="mono">${Dt.length}</span></div><div class="row"><span>Labelled intervals overlapped by a detection</span><span class="mono">${hit} / ${G.length}</span></div>
- <p class="note">The scores come from the full 2007–2014 test period and a single seed (42), so differences between methods are indicative, not statistically tested. The window is one example, not a summary of the whole period.</p></div>`}
+ `}
+const K={f:'Anomaly_EW_F_0.50',fr:'Rare Event_Anomaly_EW_F_0.50',p:'Anomaly_EW_precision',r:'Anomaly_EW_recall',e:'mean_95percentile_error',t:'total_cl_time'};
+const DESC={Static:'Trained once on the first 16 weeks and never updated.','Fine-tuning':'Keeps training on new data, with no memory of the past.','A-GEM':'Replays stored samples and projects gradients to limit forgetting.',ER:'Mixes new data with replayed samples from the past.',SER:'Experience replay plus terms that keep predictions close to the earlier model.'};
+const AXC={lineStyle:{color:'rgba(120,160,255,.3)'}},SPL={lineStyle:{color:'rgba(120,160,255,.12)'}},TTP={backgroundColor:'rgba(10,18,40,.94)',borderColor:'#22d3ee',textStyle:{color:'#e6edff'}};
+function mkEc(id,opt){const el=$('#'+id);if(!window.echarts){el.innerHTML='<p class="note">The chart library could not be loaded.</p>';return}
+ const c=echarts.init(el);c.setOption(Object.assign({backgroundColor:'transparent',textStyle:{color:'#8fa3cc'}},opt));const ro=new ResizeObserver(()=>c.resize());ro.observe(el);c._ro=ro;S.ecs.push(c)}
+function winInfo(){const G=T.ground_truth_intervals,Dt=T.detected_intervals,hit=G.filter(g=>Dt.some(d=>d.start<=g.end&&d.end>=g.start)).length;
+ return `<div class="panel"><h3>Replay window · SER run</h3><div class="row"><span>Period</span><span class="mono">${M0.window_start.replace('T',' ')} → ${M0.window_end.replace('T',' ')}</span></div><div class="row"><span>Labelled intervals</span><span class="mono">${G.length}</span></div><div class="row"><span>Detected intervals</span><span class="mono">${Dt.length}</span></div><div class="row"><span>Labelled intervals overlapped by a detection</span><span class="mono">${hit} / ${G.length}</span></div><p class="note">One example window, not a summary of the whole period.</p></div>`}
 function anomaly(){
- const hdr=`<h1>Anomaly detection <small>LSTM forecasting + validation-gated continual learning</small></h1><div class="sub">Window ${M0.window_start.replace('T',' ')} → ${M0.window_end.replace('T',' ')} · run: SER · click a chart or use the replay slider.</div>`;
- const tabs=[['f05','F0.5 · anomalies'],['f05r','F0.5 · anomalies + rare'],['pr','Precision'],['rc','Recall'],['mae','Forecast error'],['time','CL time']];
- return hdr+`<div class="subnav" id="subnav"><button data-s="s-sum">Summary</button><button data-s="s-rep">Replay</button><button data-s="s-cmp">Comparison</button><button data-s="s-chn">Channels</button></div><section id="s-sum">${kpis()}</section><section id="s-rep"><div class="panel"><h3>Channel</h3><div class="chips" id="chsel">${T.channels.map(c=>`<button class="chip pick ${c===S.ch?'on':''}" data-c="${c}">${c.replace('channel_','Channel ')}</button>`).join('')}</div></div>
- <div class="grid2"><div class="panel"><h3>Telemetry and residual · <span id="chn"></span> <span style="text-transform:none;letter-spacing:0;font-weight:400">· scroll or drag the slider to zoom</span></h3><div id="ec"></div>
- <div class="bar"><button class="btn" id="play">▶ Replay</button><input type="range" id="slider" min="0" max="${N-1}" value="0"><button class="btn" id="rz">Reset zoom</button></div>
- <div class="legend"><span><i style="background:rgba(251,191,36,.5)"></i>Labelled event</span><span><i style="background:rgba(251,113,133,.5)"></i>Detected by model</span><span><i style="background:#fb7185"></i>Threshold</span><span><i style="background:#22d3ee"></i>Replay cursor</span></div></div>
- <div><div class="panel"><h3>Mission replay</h3><div class="state ok" id="state">NOMINAL</div><div class="row"><span>Time</span><span class="mono" id="now"></span></div><div class="row"><span>Ground truth</span><span id="gt"></span></div><div class="row"><span>Residual / threshold</span><span class="mono" id="ratio"></span></div><h3 style="margin-top:12px">Channels flagging now</h3><div class="chips" id="chips"></div></div>
- <div class="panel"><h3>Intervals · click to zoom</h3><div class="ivl" id="ivl"></div></div></div></div>
-</section><section id="s-cmp"><div class="panel"><h3>Model comparison</h3><div class="chips" id="tabs">${tabs.map(t=>`<button class="tab ${t[0]===S.met?'on':''}" data-m="${t[0]}">${t[1]}</button>`).join('')}</div><div class="cv m" style="margin-top:12px"><canvas id="c3"></canvas></div><div id="cnote" class="note"></div>
- <div style="margin-top:12px" id="tbl"></div></div>
-</section><section id="s-chn"><div class="panel"><h3>Which channels flag? <select id="runsel">${runs.map(r=>`<option value="${r.name}" ${r.name===S.run?'selected':''}>${nm(r)}</option>`).join('')}</select></h3><div class="cv s"><canvas id="c4"></canvas></div><p class="note">Points flagged per channel over the whole test period (2007–2014). A first, data-based look at which channels drive detections; formal XAI (SHAP/LIME) is planned.</p></div></section>`}
+ const f=r=>mv(r,K.f),sorted=[...runs].sort((a,b)=>f(b)-f(a)),rk=r=>1+runs.filter(x=>f(x)-f(r)>.001).length;
+ const cards=sorted.map(r=>{const n=nm(r),t=mv(r,K.t);return `<div class="lb ${rk(r)===1?'top':''}"><div class="lbh"><b style="color:${RC[n]}">${n}</b><span class="rk">#${rk(r)}</span></div><p class="d">${DESC[n]}</p><div class="big">${fmt(f(r))}</div><span class="sm">F0.5 · anomalies</span><div class="mini"><span>Precision<b>${fmt(mv(r,K.p),2)}</b></span><span>Recall<b>${fmt(mv(r,K.r),2)}</b></span><span>Forecast error<b>${fmt(mv(r,K.e),3)}</b></span><span>Update time<b>${t>0?fmt(t/60,0)+' min':'none'}</b></span></div></div>`}).join('');
+ const tops=runs.filter(r=>rk(r)===1),tie=tops.length>1?`<p class="note" style="margin:0 0 14px">${tops.map(nm).join(' and ')} differ by less than 0.001 in F0.5, so they are effectively tied. With a single seed, that difference is not meaningful.</p>`:'';
+ const avg=T.channels.map(c=>[c,runs.reduce((a,r)=>a+r.flagged_points_per_channel[c],0)/runs.length]).sort((a,b)=>b[1]-a[1]),top3=avg.slice(0,3).map(x=>x[0].replace('channel_','Ch ')).join(', ');
+ return `<h1>Anomaly detection <small>LSTM forecasting + validation-gated continual learning</small></h1><div class="sub">ESA-ADB Mission 1 · channels 41–46 · 5 experiments · whole test period 2007–2014 · single seed (42)</div>
+ <div class="subnav" id="subnav"><button data-s="s-res">Results</button><button data-s="s-sum">Summary</button><button data-s="s-rep">Live replay</button><button data-s="s-chn">Channels</button></div>
+ <section id="s-res"><h2 class="sec">Results <small>five experiments on the same test data</small></h2><div class="lbs">${cards}</div>${tie}
+ <div class="panel"><h3>Detection quality · higher is better</h3><div id="r1" style="height:330px"></div><p class="note">Axis starts at 0.6 to make differences visible. Event-wise metrics count each anomaly event once.</p></div>
+ <div class="two"><div class="panel"><h3>Forecast error · lower is better</h3><div id="r2" style="height:240px"></div><p class="note">Mean 95th-percentile error of the LSTM forecaster.</p></div><div class="panel"><h3>Update time · minutes</h3><div id="r3" style="height:240px"></div><p class="note">Static is never updated, so it has no update time.</p></div></div>
+ <div class="panel"><h3>All numbers</h3><div id="tbl"></div></div></section>
+ <section id="s-sum">${kpis()}</section>
+ <section id="s-rep"><h2 class="sec">Live replay <small>watch the detector monitor the telemetry over time</small></h2>${winInfo()}
+ <div class="panel"><h3>Inspect channel</h3><div class="chips" id="chsel">${T.channels.map(c=>`<button class="chip pick ${c===S.ch?'on':''}" data-c="${c}">${c.replace('channel_','Channel ')}</button>`).join('')}</div></div>
+ <div class="grid2"><div class="panel"><h3>Telemetry and residual · <span id="chn"></span></h3><div id="ec"></div>
+ <div class="bar"><button class="btn" id="play">▶ Live replay</button><select id="spd"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select><input type="range" id="slider" min="0" max="${N-1}" value="0"><button class="btn" id="rz">Show full window</button></div>
+ <div class="legend"><span><i style="background:rgba(251,191,36,.5)"></i>Labelled event</span><span><i style="background:rgba(251,113,133,.5)"></i>Detected by model</span><span><i style="background:#fb7185"></i>Threshold</span><span><i style="background:#22d3ee"></i>Current time</span></div>
+ <p class="note">Live replay scrolls through time like a live feed; data after the current time stays hidden until the replay reaches it. Drag the slider to scrub, scroll the chart to zoom.</p></div>
+ <div><div class="panel"><h3>Status</h3><div class="state ok" id="state">NOMINAL</div><div class="row"><span>Time</span><span class="mono" id="now"></span></div><div class="row"><span>Ground truth</span><span id="gt"></span></div><div class="row"><span>Residual / threshold</span><span class="mono" id="ratio"></span></div><h3 style="margin-top:12px">Channels in alarm</h3><div class="chips" id="chips"></div></div>
+ <div class="panel"><h3>Residual ÷ threshold now</h3><div id="gauge"></div><p class="note">The white mark is 1.0, the alarm threshold. The channel closest to it is driving the alert. Click a row to inspect that channel.</p></div>
+ <div class="panel"><h3>Intervals · click to zoom</h3><div class="ivl" id="ivl"></div></div></div></div></section>
+ <section id="s-chn"><h2 class="sec">Channel analysis <small>which channels drive the alarms</small></h2><div class="panel"><h3>Flagged points per channel · whole test period</h3><div id="r4" style="height:320px"></div><p class="note">An alarm is raised when any of the six channels crosses its threshold. Across all five methods, the most-flagged channels are ${top3}. Compare methods bar by bar to see whether they rely on the same channels.</p></div></section>`}
 
 const cl=()=>({silent:true,symbol:'none',animation:false,label:{show:false},lineStyle:{color:'#22d3ee',width:1.5},data:[{xAxis:T.timestamps[S.cur]}]});
 const mA=l=>({silent:true,data:l.flatMap(([r,col])=>r.map(([s,e])=>[{xAxis:T.timestamps[s],itemStyle:{color:col}},{xAxis:T.timestamps[e]}]))});
-function ecSeries(){const c=S.ch,pr=ranges(T.predicted[c],v=>v>0),gt=ranges(T.labels[c],v=>v===1||v===2),rc=R.channels[c],ln=(w,col,t)=>({width:w,color:col,type:t||'solid'});
- return[{name:'Telemetry',type:'line',xAxisIndex:0,yAxisIndex:0,data:T.series[c],showSymbol:false,lineStyle:ln(1.3,'#22d3ee'),markArea:mA([[gt,'rgba(251,191,36,.25)'],[pr,'rgba(251,113,133,.25)']]),markLine:cl()},
- {name:'Residual',type:'line',xAxisIndex:1,yAxisIndex:1,data:rc.residual,showSymbol:false,lineStyle:ln(1.2,'#a78bfa'),markArea:mA([[pr,'rgba(251,113,133,.25)']]),markLine:cl()},
- {name:'Threshold',type:'line',xAxisIndex:1,yAxisIndex:1,data:rc.threshold,showSymbol:false,lineStyle:ln(1.2,'#fb7185','dashed')}]}
+const rg=(a,f)=>{let r=ranges(a,f);if(S.follow)r=r.filter(x=>x[0]<=S.cur).map(([s,e])=>[s,Math.min(e,S.cur)]);return r};
+function ecSeries(){const c=S.ch,lim=S.follow?S.cur+1:N,pr=rg(T.predicted[c],v=>v>0),gt=rg(T.labels[c],v=>v===1||v===2),rc=R.channels[c],ln=(w,col,t)=>({width:w,color:col,type:t||'solid'});
+ return[{name:'Telemetry',type:'line',xAxisIndex:0,yAxisIndex:0,data:T.series[c].slice(0,lim),showSymbol:false,lineStyle:ln(1.3,'#22d3ee'),markArea:mA([[gt,'rgba(251,191,36,.25)'],[pr,'rgba(251,113,133,.25)']]),markLine:cl()},
+ {name:'Residual',type:'line',xAxisIndex:1,yAxisIndex:1,data:rc.residual.slice(0,lim),showSymbol:false,lineStyle:ln(1.2,'#a78bfa'),markArea:mA([[pr,'rgba(251,113,133,.25)']]),markLine:cl()},
+ {name:'Threshold',type:'line',xAxisIndex:1,yAxisIndex:1,data:rc.threshold.slice(0,lim),showSymbol:false,lineStyle:ln(1.2,'#fb7185','dashed')}]}
 function initEc(){const el=$('#ec');if(!window.echarts){el.innerHTML='<p class="note">The chart library could not be loaded.</p>';return}
- const ax=(g,sh)=>({type:'category',data:T.timestamps,gridIndex:g,boundaryGap:false,axisLine:{lineStyle:{color:'rgba(120,160,255,.3)'}},axisLabel:sh?{formatter:v=>v.slice(5,13).replace('T',' ')+'h'}:{show:false},axisTick:{show:false}});
- const ay=g=>({type:'value',gridIndex:g,scale:true,splitLine:{lineStyle:{color:'rgba(120,160,255,.12)'}}});
+ const ax=(g,sh)=>({type:'category',data:T.timestamps,gridIndex:g,boundaryGap:false,axisLine:AXC,axisLabel:sh?{formatter:v=>v.slice(5,13).replace('T',' ')+'h'}:{show:false},axisTick:{show:false}});
+ const ay=g=>({type:'value',gridIndex:g,scale:true,splitLine:SPL});
  const ec=S.ec=echarts.init(el);
- ec.setOption({backgroundColor:'transparent',animation:false,textStyle:{color:'#8fa3cc'},axisPointer:{link:[{xAxisIndex:'all'}]},tooltip:{trigger:'axis',backgroundColor:'rgba(10,18,40,.94)',borderColor:'#22d3ee',textStyle:{color:'#e6edff'},valueFormatter:v=>v==null?'–':(+v).toFixed(3)},
+ ec.setOption({backgroundColor:'transparent',animation:false,textStyle:{color:'#8fa3cc'},axisPointer:{link:[{xAxisIndex:'all'}]},tooltip:{trigger:'axis',...TTP,valueFormatter:v=>v==null?'–':(+v).toFixed(3)},
   grid:[{left:56,right:18,top:12,height:'44%'},{left:56,right:18,top:'56%',height:'24%'}],xAxis:[ax(0,false),ax(1,true)],yAxis:[ay(0),ay(1)],
   dataZoom:[{type:'inside',xAxisIndex:[0,1]},{type:'slider',xAxisIndex:[0,1],bottom:8,height:24,borderColor:'rgba(120,160,255,.3)',fillerColor:'rgba(34,211,238,.18)',textStyle:{color:'#8fa3cc'}}],series:ecSeries()});
  ec.getZr().on('click',e=>{const p=[e.offsetX,e.offsetY];if(ec.containPixel({gridIndex:0},p)||ec.containPixel({gridIndex:1},p))setCur(Math.round(ec.convertFromPixel({xAxisIndex:0},p)[0]))});
  const ro=new ResizeObserver(()=>ec.resize());ro.observe(el);ec._ro=ro}
+function gauge(i){return T.channels.map(c=>{const q=R.channels[c].residual[i]/R.channels[c].threshold[i],ok=isFinite(q),w=ok?Math.min(q,1.5)/1.5*100:0,hot=ok&&q>=1;
+ return `<button class="g ${c===S.ch?'sel':''}" data-c="${c}"><span>${c.replace('channel_','Ch ')}</span><div class="gb"><i style="width:${w}%;background:${hot?'#fb7185':'#22d3ee'}"></i><u></u></div><b class="${hot?'hot':''}">${ok?q.toFixed(2):'–'}</b></button>`}).join('')}
 function status(){const i=S.cur,al=T.channels.some(c=>T.predicted[c][i]>0);
  $('#state').className='state '+(al?'alert':'ok');$('#state').textContent=al?'ALERT':'NOMINAL';$('#now').textContent=tl(i);
  $('#chips').innerHTML=T.channels.map(c=>`<span class="chip ${T.predicted[c][i]>0?'on':''}">${c.replace('channel_','Ch ')}</span>`).join('');
+ $('#gauge').innerHTML=gauge(i);
  const rc=R.channels[S.ch];$('#ratio').textContent=fmt(rc.residual[i])+' / '+fmt(rc.threshold[i]);
  $('#gt').textContent=T.channels.some(c=>[1,2].includes(T.labels[c][i]))?'Labelled event':'No label';$('#slider').value=i;
- if(S.ec)S.ec.setOption({series:[{markLine:cl()},{markLine:cl()}]})}
+ if(!S.ec)return;
+ if(S.follow){S.ec.setOption({series:ecSeries()});const W=450;S.ec.dispatchAction({type:'dataZoom',startValue:Math.max(0,i-W),endValue:Math.max(W,i)})}
+ else S.ec.setOption({series:[{markLine:cl()},{markLine:cl()}]})}
 function setCur(i){S.cur=Math.max(0,Math.min(N-1,i));status()}
 function drawAnom(){$('#chn').textContent=S.ch.replace('channel_','Channel ');if(S.ec)S.ec.setOption({series:ecSeries()});status()}
-function zoom(a,b){if(S.ec)S.ec.dispatchAction({type:'dataZoom',startValue:a,endValue:b})}
+function pick(c){S.ch=c;document.querySelectorAll('#chsel .chip').forEach(b=>b.classList.toggle('on',b.dataset.c===c));drawAnom()}
+function stopPlay(){clearInterval(timer);timer=null;const b=$('#play');if(b)b.textContent='▶ Live replay'}
+function zoom(a,b){stopPlay();S.follow=false;if(S.ec){S.ec.setOption({series:ecSeries()});S.ec.dispatchAction({type:'dataZoom',startValue:a,endValue:b})}}
+function showFull(){stopPlay();S.follow=false;if(S.ec){S.ec.setOption({series:ecSeries()});S.ec.dispatchAction({type:'dataZoom',start:0,end:100})}status()}
 function iv(){const idx=(s,e)=>{const a=T.timestamps.findIndex(t=>t>=s),b=T.timestamps.findIndex(t=>t>e);return[Math.max(0,a-60),b<0?N-1:Math.min(N-1,b+60)]};
  const mk=(arr,l)=>arr.map(o=>{const[a,b]=idx(o.start,o.end);return`<button data-a="${a}" data-b="${b}"><b style="color:${l==='GT'?'#fbbf24':'#fb7185'}">${l}</b> ${o.start.replace('T',' ').slice(5,16)} → ${o.end.replace('T',' ').slice(5,16)}</button>`}).join('')||'<span class="note">none</span>';
  $('#ivl').innerHTML=mk(T.ground_truth_intervals,'GT')+mk(T.detected_intervals,'DET')}
-const MET={f05:['Anomaly_EW_F_0.50','F0.5, anomalies only (higher is better)',.8],f05r:['Rare Event_Anomaly_EW_F_0.50','F0.5, anomalies + rare events (higher is better)',.8],pr:['Anomaly_EW_precision','Event-wise precision',.8],rc:['Anomaly_EW_recall','Event-wise recall',.6],mae:['mean_95percentile_error','Mean 95th-percentile forecast error (lower is better)',0],time:['total_cl_time','Total continual-learning time, minutes (lower is better)',0]};
-function cmp(){const[k,l,mn]=MET[S.met],f=S.met==='time'?v=>v/60:v=>v,d=charts.find(c=>c._id==='cmp');if(d){d.destroy();charts.splice(charts.indexOf(d),1)}
- const c=new Chart($('#c3'),{type:'bar',data:{labels:runs.map(nm),datasets:[{data:runs.map(r=>f(mv(r,k))),backgroundColor:runs.map(r=>RC[nm(r)]),borderRadius:6}]},options:{animation:{duration:500},responsive:true,maintainAspectRatio:false,scales:{y:{min:mn,title:{display:true,text:l}}},plugins:{legend:{display:false}}}});c._id='cmp';charts.push(c);
- $('#cnote').textContent=mn?`Axis starts at ${mn} to make small differences visible. Single seed (42).`:'Single seed (42).'}
-function table(){const cols=[['Anomaly_EW_F_0.50','F0.5',1],['Rare Event_Anomaly_EW_F_0.50','F0.5 +rare',1],['Anomaly_EW_precision','Precision',1],['Anomaly_EW_recall','Recall',1],['mean_95percentile_error','Fcst err',-1],['total_cl_time','CL min',-2]];
+function table(){const cols=[[K.f,'F0.5',1],[K.fr,'F0.5 +rare',1],[K.p,'Precision',1],[K.r,'Recall',1],[K.e,'Fcst err',-1],[K.t,'Update min',-2]];
  const best=cols.map(([k,,d])=>{const v=runs.map(r=>mv(r,k));return d>0?Math.max(...v):Math.min(...v.filter(x=>d===-1||x>0))});
- $('#tbl').innerHTML=`<table><tr><th>Method</th>${cols.map(c=>`<th>${c[1]}</th>`).join('')}</tr>${runs.map(r=>`<tr><td><b style="color:${RC[nm(r)]}">${nm(r)}</b></td>${cols.map(([k,,d],i)=>{const v=mv(r,k);return`<td class="${v===best[i]&&!(d===-2&&v===0)?'best':''}">${d===-2?fmt(v/60,1):fmt(v)}</td>`}).join('')}</tr>`).join('')}</table>`}
-function flagged(){const d=charts.find(c=>c._id==='fl');if(d){d.destroy();charts.splice(charts.indexOf(d),1)}const r=runs.find(x=>x.name===S.run),o=r.flagged_points_per_channel;
- const c=new Chart($('#c4'),{type:'bar',data:{labels:T.channels.map(x=>x.replace('channel_','Ch ')),datasets:[{data:T.channels.map(x=>o[x]),backgroundColor:CHC,borderRadius:6}]},options:{animation:{duration:500},responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});c._id='fl';charts.push(c)}
-function initAnomaly(){
- initEc();drawAnom();iv();cmp();table();flagged();
- $('#chsel').onclick=e=>{const c=e.target.dataset.c;if(!c)return;S.ch=c;document.querySelectorAll('#chsel .chip').forEach(b=>b.classList.toggle('on',b.dataset.c===c));drawAnom()};
- $('#tabs').onclick=e=>{const m=e.target.dataset.m;if(!m)return;S.met=m;document.querySelectorAll('#tabs .tab').forEach(b=>b.classList.toggle('on',b.dataset.m===m));cmp()};
- $('#ivl').onclick=e=>{const b=e.target.closest('button');if(b){zoom(+b.dataset.a,+b.dataset.b);setCur(Math.round((+b.dataset.a+ +b.dataset.b)/2))}};
+ $('#tbl').innerHTML=`<table><tr><th>Method</th>${cols.map(c=>`<th>${c[1]}</th>`).join('')}</tr>${runs.map(r=>`<tr><td><b style="color:${RC[nm(r)]}">${nm(r)}</b></td>${cols.map(([k,,d],i)=>{const v=mv(r,k);return`<td class="${v===best[i]&&!(d===-2&&v===0)?'best':''}">${d===-2?(v>0?fmt(v/60,1):'none'):fmt(v)}</td>`}).join('')}</tr>`).join('')}</table>`}
+function resCharts(){const qs=[['F0.5 · anomalies',K.f],['F0.5 · anomalies + rare',K.fr],['Precision',K.p],['Recall',K.r]];
+ mkEc('r1',{tooltip:{trigger:'axis',axisPointer:{type:'shadow'},...TTP,valueFormatter:v=>(+v).toFixed(3)},legend:{top:0,textStyle:{color:'#cfe0ff'}},grid:{left:46,right:10,top:42,bottom:26},
+  xAxis:{type:'category',data:qs.map(q=>q[0]),axisLine:AXC,axisTick:{show:false}},yAxis:{type:'value',min:.6,max:1,splitLine:SPL},
+  series:runs.map(r=>({name:nm(r),type:'bar',barMaxWidth:28,itemStyle:{color:RC[nm(r)],borderRadius:[5,5,0,0]},emphasis:{focus:'series'},data:qs.map(q=>mv(r,q[1]))}))});
+ const one=(id,k,fn,unit,dec)=>mkEc(id,{tooltip:{trigger:'axis',axisPointer:{type:'shadow'},...TTP},grid:{left:44,right:10,top:24,bottom:26},xAxis:{type:'category',data:runs.map(nm),axisLine:AXC,axisTick:{show:false}},yAxis:{type:'value',min:0,splitLine:SPL},
+  series:[{type:'bar',barMaxWidth:40,data:runs.map(r=>({value:+fn(mv(r,k)).toFixed(dec),itemStyle:{color:RC[nm(r)],borderRadius:[6,6,0,0]}})),label:{show:true,position:'top',color:'#e6edff',fontSize:11,formatter:p=>p.value===0?'none':p.value+unit}}]});
+ one('r2',K.e,v=>v,'',3);one('r3',K.t,v=>v/60,' min',0)}
+function chnChart(){mkEc('r4',{tooltip:{trigger:'axis',axisPointer:{type:'shadow'},...TTP},legend:{top:0,textStyle:{color:'#cfe0ff'}},grid:{left:56,right:10,top:42,bottom:26},xAxis:{type:'category',data:T.channels.map(c=>c.replace('channel_','Ch ')),axisLine:AXC,axisTick:{show:false}},yAxis:{type:'value',splitLine:SPL},
+ series:runs.map(r=>({name:nm(r),type:'bar',barMaxWidth:22,itemStyle:{color:RC[nm(r)],borderRadius:[4,4,0,0]},emphasis:{focus:'series'},data:T.channels.map(c=>r.flagged_points_per_channel[c])}))})}
+function initAnomaly(){S.follow=false;S.ecs=[];
+ initEc();drawAnom();iv();resCharts();chnChart();table();
  $('#subnav').onclick=e=>{const s=e.target.dataset.s;if(s)document.getElementById(s).scrollIntoView({behavior:'smooth',block:'start'})};
  S.io=new IntersectionObserver(en=>en.forEach(x=>{if(x.isIntersecting)document.querySelectorAll('#subnav button').forEach(b=>b.classList.toggle('on',b.dataset.s===x.target.id))}),{rootMargin:'-15% 0px -70% 0px'});document.querySelectorAll('main section').forEach(s=>S.io.observe(s));
- $('#rz').onclick=()=>S.ec&&S.ec.dispatchAction({type:'dataZoom',start:0,end:100});$('#slider').oninput=e=>setCur(+e.target.value);$('#runsel').onchange=e=>{S.run=e.target.value;flagged()};
- $('#play').onclick=()=>{const b=$('#play');if(timer){clearInterval(timer);timer=null;b.textContent='▶ Replay';return}b.textContent='❚❚ Pause';if(S.cur>=N-1)S.cur=0;timer=setInterval(()=>{setCur(S.cur+6);if(S.cur>=N-1){clearInterval(timer);timer=null;b.textContent='▶ Replay'}},60)}}
+ $('#chsel').onclick=e=>{const c=e.target.dataset.c;if(c)pick(c)};
+ $('#gauge').onclick=e=>{const b=e.target.closest('.g');if(b)pick(b.dataset.c)};
+ $('#ivl').onclick=e=>{const b=e.target.closest('button');if(b){zoom(+b.dataset.a,+b.dataset.b);setCur(Math.round((+b.dataset.a+ +b.dataset.b)/2))}};
+ $('#rz').onclick=showFull;$('#slider').oninput=e=>{S.follow=true;setCur(+e.target.value)};
+ $('#play').onclick=()=>{const b=$('#play');if(timer){stopPlay();return}S.follow=true;b.textContent='❚❚ Pause';if(S.cur>=N-1)S.cur=0;
+  timer=setInterval(()=>{setCur(S.cur+3*+$('#spd').value);if(S.cur>=N-1)stopPlay()},60)}}
 
 /* RUL */
 let RUL=null;
@@ -235,6 +278,6 @@ function fx(h){const g=window.gsap,rm=matchMedia('(prefers-reduced-motion:reduce
  if(h==='anomaly'&&window.ScrollTrigger){g.registerPlugin(ScrollTrigger);
   document.querySelectorAll('main section').forEach(s=>g.from(s,{opacity:0,y:34,duration:.7,ease:'power2.out',scrollTrigger:{trigger:s,start:'top 92%',once:true}}));
   document.querySelectorAll('.kpi b[data-n]').forEach(el=>{const o={v:0},p=el.dataset.p||'',s=el.dataset.s||'',d=+el.dataset.d;g.to(o,{v:+el.dataset.n,duration:1.4,ease:'power2.out',scrollTrigger:{trigger:el,start:'top 94%',once:true},onUpdate:()=>{el.textContent=p+o.v.toFixed(d)+s}})});
-  g.from('.kpi',{y:26,opacity:0,duration:.6,stagger:.1,scrollTrigger:{trigger:'.kpis',start:'top 94%',once:true}})}}
+  g.from('.lb',{y:24,opacity:0,duration:.6,stagger:.08,delay:.15});g.from('.kpi',{y:26,opacity:0,duration:.6,stagger:.1,scrollTrigger:{trigger:'.kpis',start:'top 94%',once:true}})}}
 addEventListener('hashchange',route);route();
 </script></body></html>
